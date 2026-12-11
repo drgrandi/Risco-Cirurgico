@@ -86,6 +86,8 @@
   .examhead{display:flex;align-items:center;gap:10px}
   .examhead .name{margin:0;min-width:64px}
   .examhead input{width:120px}
+  .examhead .nw{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:14px;color:var(--muted)}
+  .examhead .nw input{width:56px;padding:9px 6px;text-align:center}
   .medlist{display:grid;gap:6px}
   .medlist .hint{color:var(--muted);font-size:14px}
   label.med{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:7px;
@@ -153,7 +155,8 @@
     </div>
     <div class="row" style="margin-top:12px">
       <span class="name">Exame Físico</span>
-      <label class="opt" style="display:inline-flex"><input type="checkbox" id="pachk"> Níveis Tensionais OK</label>
+      <label class="t" for="patxt">Níveis Tensionais</label>
+      <input type="text" id="patxt" placeholder="ex.: 120x80 mmHg" autocomplete="off">
     </div>
     <div class="row">
       <span class="name">Status Funcional</span>
@@ -165,6 +168,10 @@
   <section>
     <h2>Antecedentes</h2>
     <div id="yn-ant"></div>
+    <div class="row">
+      <label class="t" for="cirurgia">Cirurgia proposta</label>
+      <textarea id="cirurgia" rows="2"></textarea>
+    </div>
     <div class="row">
       <label class="t" for="meds">Medicações em uso</label>
       <textarea id="meds" rows="2"></textarea>
@@ -213,10 +220,6 @@
       <div class="detail" id="d-anest"><label class="t" for="anestq">Qual?</label><input type="text" id="anestq"></div>
     </div>
     <div id="yn-transf"></div>
-    <div class="row">
-      <label class="t" for="cirurgia">Cirurgia proposta</label>
-      <textarea id="cirurgia" rows="2"></textarea>
-    </div>
   </section>
 
   <section>
@@ -231,8 +234,16 @@
     <div class="row">
       <label class="opt" style="display:inline-flex"><input type="checkbox" id="ecgchk"> ECG</label>
       <div class="detail" id="d-ecg">
-        <div class="examhead" style="margin-top:8px"><span class="name">Data</span><input type="text" class="dmask" id="ecgdt" placeholder="dd/mm/aa" inputmode="numeric" maxlength="8"></div>
-        <textarea id="ecg" rows="3" style="margin-top:6px">RCR SINUSAL QRS NORMAL SEM ALTS INESP DA REPOLARIZAÇÃO FC  BPM PR  MS EIXO 0/90</textarea>
+        <div class="examhead" style="margin-top:8px;flex-wrap:wrap"><span class="name" style="min-width:0">Data</span><input type="text" class="dmask" id="ecgdt" placeholder="dd/mm/aa" inputmode="numeric" maxlength="8" style="width:104px"><span class="nw">FC <input type="text" id="ecgfc" inputmode="numeric" maxlength="3" placeholder="bpm" autocomplete="off"></span><span class="nw">PR <input type="text" id="ecgpr" inputmode="numeric" maxlength="3" placeholder="ms" autocomplete="off"></span></div>
+        <div style="margin-top:10px">
+          <span style="display:block;font-size:13px;color:var(--muted);margin-bottom:3px">Eixo</span>
+          <div class="opts" id="eixo">
+            <label class="opt"><input type="checkbox" name="eixo" value="0/90"> 0/90</label>
+            <label class="opt"><input type="checkbox" name="eixo" value="0/-30"> 0/-30</label>
+            <label class="opt"><input type="checkbox" name="eixo" value="DESVIO A ESQ."> Desvio a esq.</label>
+          </div>
+        </div>
+        <textarea id="ecg" rows="2" style="margin-top:8px">RCR SINUSAL QRS NORMAL SEM ALTS INESP DA REPOLARIZAÇÃO</textarea>
       </div>
     </div>
     <div class="row">
@@ -561,12 +572,14 @@
     var med = "Peso (Kg) : "+$("peso").value.trim()+"   Altura (cm) : "+$("altura").value.trim();
     if(i) med += "   IMC : "+fmt(i.v)+" kg/m² ("+i.c+")";
     L.push(med);
-    if($("pachk").checked) L.push("Exame Físico : NÍVEIS TENSIONAIS OK");
+    var pa = $("patxt").value.trim();
+    if(pa) L.push("Exame Físico : Níveis Tensionais "+pa);
     var f = radio("funcional");
     L.push("Status Funcional: "+FUNCIONAL.map(function(x){return (f===x?"(X)":"()")+" "+x}).join(" "));
     L.push(yn(ATIV[0]));
 
     L.push(yn(ANT[0]));
+    L.push("Cirurgia Proposta : "+$("cirurgia").value.trim());
     L.push("Medicações em uso : "+$("meds").value.trim());
 
     var hpp = Array.prototype.map.call(document.querySelectorAll('input[name="hpp"]'),function(c){
@@ -580,9 +593,11 @@
     L.push(an);
 
     L.push(yn(TRANSF[0]));
-    L.push("Cirurgia Proposta : "+$("cirurgia").value.trim());
     if($("labchk").checked) L.push("Lab ("+$("labdt").value.trim()+") : "+$("lab").value.trim());
-    if($("ecgchk").checked) L.push("ECG ("+$("ecgdt").value.trim()+") : "+$("ecg").value.trim());
+    if($("ecgchk").checked){
+      var ex = document.querySelector('input[name="eixo"]:checked');
+      L.push("ECG ("+$("ecgdt").value.trim()+") : "+($("ecg").value.trim()+" FC "+$("ecgfc").value.trim()+" BPM PR "+$("ecgpr").value.trim()+" MS"+(ex?" EIXO "+ex.value:"")).trim());
+    }
     if($("rxchk").checked)  L.push("Rx Tórax ("+$("rxdt").value.trim()+") : "+$("rx").value.trim());
     if($("tcchk").checked)  L.push("TC de Tórax ("+$("tcdt").value.trim()+") : "+$("tctxt").value.trim().toUpperCase());
     if($("ecochk").checked) L.push("Eco TT ("+$("ecodt").value.trim()+") : "+$("ecotxt").value.trim().toUpperCase());
@@ -595,6 +610,7 @@
     L.push("Risco Cardíaco Modificado (Lee) : "+LEE.map(function(x){return (le===x?"(X)":"()")+x}).join(" "));
     var a = radio("asa");
     L.push("A.S.A. : "+ASA.map(function(x){return (a===x?"(X)":"()")+" "+x}).join(" "));
+    L.push("");
     L.push("Orientações : "+$("orient").value.trim());
     var ml = medLines();
     if(ml.length){
@@ -629,6 +645,8 @@
     M("tirofibana","Tirofibana",7,["tirofibana","agrastat"]),
     M("femprocumona","Femprocumona",7,["femprocumona"]),
     M("varfarina","Varfarina",7,["varfarina","warfarina","marevan","marfarin"]),
+    M("tirzepatida","Tirzepatida",7,["tirzepatida","tirzepadida","tirzepatide","mounjaro"],
+      {txt:"SUSPENDER 7 DIAS ANTES DO PROCEDIMENTO; DIETA LÍQUIDA 24H ANTES DO PROCEDIMENTO",note:"Acrescentado manualmente (não consta no informe)."}),
     M("aas","Ácido acetilsalicílico",5,["aas","acido acetilsalicilico","aspirina","somalgin","ecasil"],{note:"Acrescentado manualmente (não consta no informe)."}),
     // 5 dias
     M("ticagrelor","Ticagrelor",5,["ticagrelor","alminda","brilinta","coaly","tiag"]),
@@ -906,7 +924,7 @@
     String(text).split(/\r?\n/).forEach(function(raw){
       var line = raw.trim();
       if(!line) return;
-      if(nz(line).indexOf("niveis tensionais")===0){ $("pachk").checked = true; return; }
+      if(nz(line).indexOf("niveis tensionais")===0){ $("patxt").value = line.replace(/^n[ií]veis tensionais\s*:?\s*/i,"").trim(); return; }
       var ci = line.indexOf(":");
       if(ci<1) return;
       var labRaw = line.slice(0,ci), val = line.slice(ci+1).trim();
@@ -929,7 +947,8 @@
           $("altura").value = (av>0 && av<3) ? String(Math.round(av*100)) : am[1];
         }
       } else if(/^exame fisico/.test(key)){
-        if(nv.indexOf("niveis tensionais")!==-1) $("pachk").checked = true;
+        var pam = /n[ií]veis tensionais\s*:?\s*(.*)$/i.exec(val);
+        if(pam) $("patxt").value = pam[1].trim();
       } else if(/^ativ/.test(key)){ ynApply("ativfis", val);
       } else if(/^retorno\b/.test(key)){ ynApply("retorno", val);
       } else if(/^internad/.test(key)){ ynApply("internado", val);
@@ -955,7 +974,7 @@
       } else if(/^medica(coes|mentos)/.test(key)){ $("meds").value = val;
       } else if(/^cirurgia/.test(key)){ $("cirurgia").value = val;
       } else if(/^lab\b/.test(key)){ examApply("labchk","labdt","lab",labRaw,val);
-      } else if(/^ecg\b/.test(key)){ examApply("ecgchk","ecgdt","ecg",labRaw,val);
+      } else if(/^ecg\b/.test(key)){ ecgApply(labRaw,val);
       } else if(/^rx\b/.test(key)){ examApply("rxchk","rxdt","rx",labRaw,val);
       } else if(/^tc\b/.test(key)){ examApply("tcchk","tcdt","tctxt",labRaw,val);
       } else if(/^eco\b/.test(key)){ examApply("ecochk","ecodt","ecotxt",labRaw,val);
@@ -979,6 +998,27 @@
       } else if(/^orientacoes/.test(key)){ $("orient").value = val;
       }
     });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="eixo"]'), function(c){
+    c.addEventListener("change", function(){
+      if(this.checked) Array.prototype.forEach.call(document.querySelectorAll('input[name="eixo"]'), function(o){ if(o!==c) o.checked = false; });
+    });
+  });
+  ["ecgfc","ecgpr"].forEach(function(id){
+    $(id).addEventListener("input", function(){ this.value = this.value.replace(/\D/g,""); });
+  });
+  function ecgApply(labRaw, val){
+    var fc = "", pr = "", ex = "", m;
+    m = /\bFC\s*([\d.,]*)\s*BPM\b/i.exec(val); if(m) fc = m[1];
+    m = /\bPR\s*([\d.,]*)\s*MS\b/i.exec(val);  if(m) pr = m[1];
+    m = /\bEIXO\s*(0\/90|0\/-30|DESVIO A ESQ\.?)/i.exec(val);
+    if(m) ex = /desvio/i.test(m[1]) ? "DESVIO A ESQ." : m[1];
+    var base = val.replace(/\s*\bFC\s*[\d.,]*\s*BPM\b/i,"").replace(/\s*\bPR\s*[\d.,]*\s*MS\b/i,"")
+      .replace(/\s*\bEIXO\s*(0\/90|0\/-30|DESVIO A ESQ\.?)/i,"").trim();
+    examApply("ecgchk","ecgdt","ecg",labRaw,base);
+    $("ecgfc").value = fc.replace(/\D/g,"");
+    $("ecgpr").value = pr.replace(/\D/g,"");
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="eixo"]'), function(o){ o.checked = (o.value===ex); });
   }
   var parseTimer;
   $("out").addEventListener("input", function(){
@@ -1098,7 +1138,7 @@
     });
     document.querySelectorAll("input[type=radio],input[type=checkbox]").forEach(function(e){e.checked=false});
     $("lab").value = "HEMOGRAMA OK COAGULOGRAMA OK BIOQUIMICA OK";
-    $("ecg").value = "RCR SINUSAL QRS NORMAL SEM ALTS INESP DA REPOLARIZAÇÃO FC  BPM PR  MS EIXO 0/90";
+    $("ecg").value = "RCR SINUSAL QRS NORMAL SEM ALTS INESP DA REPOLARIZAÇÃO";
     $("rx").value  = "TRANSPARENCIA PULMONAR PRESERVADA SEIOS COSTO FRENICOS LIVRES SEM SINAIS DE CARDIOMEGALIA.";
     $("ecotxt").value = "FUNÇÃO VE OK SEM ALTS SEGS. VD OK. AORTA OK. VALVAS SEM ALTS SIGNIFICATIVAS.";
     $("doptxt").value = "SEM TVP";
